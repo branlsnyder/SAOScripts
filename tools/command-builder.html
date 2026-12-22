@@ -1,0 +1,1823 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stable Audio Workspace — Command Builder</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --panel: #ffffff;
+      --ink: #1f2a2e;
+      --muted: #5f6f76;
+      --line: #d9e1de;
+      --accent: #1f6a5a;
+      --accent-2: #e8f3f0;
+      --warn: #8a4b12;
+      --code-bg: #1f2528;
+      --code-ink: #e8efed;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 16px rgba(0,0,0,.03);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: linear-gradient(180deg, #eef3f1 0%, var(--bg) 140px);
+      line-height: 1.35;
+    }
+    header {
+      padding: 22px 24px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(246,247,245,.85);
+      backdrop-filter: blur(6px);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: .01em;
+    }
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .wrap {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px 24px 28px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .panel h2 {
+      margin: 0;
+      padding: 12px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfb;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .sidebar { position: sticky; top: 92px; }
+    .search {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .search input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cfdad6;
+      border-radius: 7px;
+      font: 13px var(--sans);
+      color: var(--ink);
+      background: #fff;
+    }
+    .search input:focus, .field input:focus, .field select:focus, .field textarea:focus {
+      outline: 2px solid #cfe5df;
+      border-color: #7fb5a7;
+    }
+    .group-label {
+      padding: 10px 14px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: #6a7b74;
+    }
+    .script-list { list-style: none; margin: 0; padding: 0 0 8px; max-height: calc(100vh - 220px); overflow: auto; }
+    .script-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 9px 14px;
+      border: 0;
+      border-left: 3px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      font: 13px var(--sans);
+      color: var(--ink);
+    }
+    .script-item:hover { background: #f5f8f7; }
+    .script-item.active {
+      background: var(--accent-2);
+      border-left-color: var(--accent);
+      color: #13483e;
+      font-weight: 600;
+    }
+    .script-item .meta {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .main { min-width: 0; }
+    .section { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .section:last-child { border-bottom: 0; }
+    .section h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 650;
+      color: #223238;
+    }
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .desc code, .inline-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #f0f4f3;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #2f4a45;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #edf2f0;
+      color: #4f6660;
+      margin-right: 6px;
+      margin-top: 6px;
+      font-family: var(--mono);
+    }
+    .pill.mode { background: #e8f3f0; color: #1f5f52; font-family: var(--sans); font-weight: 600; }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+    @media (max-width: 720px) { .fields { grid-template-columns: 1fr; } }
+    .field { min-width: 0; }
+    .field.wide { grid-column: 1 / -1; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #34454a;
+      margin-bottom: 4px;
+    }
+    .field .hint {
+      display: block;
+      font-size: 11px;
+      color: #6a7a7f;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cfdad6;
+      border-radius: 7px;
+      font: 13px var(--mono);
+      color: var(--ink);
+      background: #fff;
+    }
+    .field textarea { min-height: 72px; resize: vertical; line-height: 1.4; }
+    .field .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+    }
+    .field input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+    .field .check-label { font-size: 13px; color: #34454a; font-weight: 500; }
+    .cmd-block {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 56px;
+      border: 1px solid #2f3a3d;
+    }
+    .cmd-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    button.primary, button.secondary {
+      padding: 9px 14px;
+      border-radius: 7px;
+      font: 13px var(--sans);
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: #195a4d; }
+    button.secondary {
+      background: #fff;
+      color: #2f4a45;
+      border-color: #c7d6d1;
+    }
+    button.secondary:hover { background: #f6f9f8; }
+    .status {
+      font-size: 12px;
+      color: var(--accent);
+      min-height: 18px;
+    }
+    .status.err { color: #a33a2b; }
+    .note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #faf8f2;
+      border: 1px solid #efe6c8;
+      border-radius: 7px;
+      font-size: 12px;
+      color: #6a5a2a;
+      line-height: 1.45;
+    }
+    .script-content {
+      margin: 0;
+      background: #f7f9f8;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow: auto;
+      max-height: 420px;
+      white-space: pre;
+      color: #2f3b3f;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .toolbar .spacer { flex: 1; }
+    .small-label { font-size: 12px; color: var(--muted); }
+    .hidden { display: none !important; }
+    footer {
+      padding: 10px 24px 24px;
+      font-size: 12px;
+      color: #6a7a7f;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Stable Audio Workspace — Command Builder</h1>
+    <p>Browse scripts in <code class="inline-code">scripts/</code>, tweak options, and copy an exact command to run in your terminal. No backend.</p>
+  </header>
+
+  <div class="wrap">
+    <aside class="panel sidebar">
+      <h2>Scripts &amp; Tools</h2>
+      <div class="search">
+        <input id="filter" type="text" placeholder="Filter scripts..." aria-label="Filter scripts" />
+      </div>
+      <div id="scriptList"></div>
+    </aside>
+
+    <main class="panel main">
+      <div class="section" id="headerSection">
+        <div class="toolbar">
+          <div>
+            <h3 id="title" style="margin:0 0 4px;font-size:18px;">&nbsp;</h3>
+            <p class="desc" id="subtitle"></p>
+          </div>
+          <div class="spacer"></div>
+          <span id="modePill" class="pill mode hidden"></span>
+        </div>
+        <div id="tagRow"></div>
+      </div>
+
+      <div class="section" id="builderSection">
+        <h3>Options</h3>
+        <div id="fields" class="fields"></div>
+        <p class="desc" id="noOptions" style="display:none;">This entry has no configurable options. Copy the command below.</p>
+      </div>
+
+      <div class="section">
+        <h3 id="commandTitle">Command</h3>
+        <div id="command" class="cmd-block"></div>
+        <div class="cmd-actions">
+          <button class="primary" id="copyCmd">Copy command</button>
+          <button class="secondary" id="copyScript">Copy as bash script</button>
+          <button class="secondary" id="downloadSh" style="display:none;">Download .sh</button>
+          <button class="secondary" id="resetBtn">Reset to defaults</button>
+          <span class="status" id="status"></span>
+        </div>
+        <div class="note" id="noteBox" style="display:none;"></div>
+      </div>
+
+      <div class="section" id="sourceSection">
+        <div class="toolbar">
+          <h3 style="margin:0;">Script source / reference</h3>
+          <div class="spacer"></div>
+          <button class="secondary" id="copySource">Copy source</button>
+        </div>
+        <pre id="source" class="script-content"></pre>
+      </div>
+    </main>
+  </div>
+
+  <footer>
+    Tip: run commands from the repo root (<span class="inline-code">StableAudioWorkspace/</span>) with your venv activated. For audio-to-audio, prefer absolute paths or paths relative to the repo root.
+  </footer>
+<script>
+const PROMPT_JSON_FILES = [
+  'scripts/alto_recorder_prompts.json',
+  'scripts/favorite_prompts.json',
+  'scripts/gecVoxFull_prompts.json',
+  'scripts/joo_prompts.json',
+  'scripts/mixtapes_02_prompts.json',
+  'scripts/mixtapes_03_prompts-12ct.json',
+  'scripts/music51_01_prompts.json',
+  'scripts/rajna_vocal_instrument_prompts.json',
+  'scripts/stable_audio_prompts_curated.json',
+  'scripts/stable_audio_prompts_curated_selected.json',
+  'scripts/wailStretch_prompts.json',
+  'scripts/wailStretch_prompts_2.json'
+];
+
+const SCRIPTS = [
+  // ===== Python tools =====
+  {
+    id: 'sampleReplace-tta',
+    group: 'Python tools',
+    name: 'sampleReplace.py — text-to-audio',
+    path: 'python/sampleReplace.py',
+    description: 'Generate audio from a text prompt (no input audio). Uses Stable Audio Open.',
+    mode: 'python',
+    command: 'python python/sampleReplace.py',
+    fields: [
+      { key: 'model', flag: '--model', label: 'Model', type: 'select', options: ['stable-audio-open-small','stable-audio-open'], default: 'stable-audio-open-small', hint: 'Which Stable Audio Open model to use.' },
+      { key: 'prompt', flag: '--prompt', label: 'Prompt', type: 'text', default: 'dark ambient texture', required: true, wide: true, hint: 'Text prompt describing the sound.' },
+      { key: 'n', flag: '-n', label: 'Number of files (-n)', type: 'number', default: 3, min: 1, step: 1 },
+      { key: 'duration', flag: '--duration', label: 'Duration (seconds)', type: 'number', default: 10, min: 1, step: 0.1, hint: 'Output duration. Omit to use model max.' , allowEmpty: true},
+      { key: 'steps', flag: '--steps', label: 'Steps', type: 'number', default: 8, min: 1, step: 1 },
+      { key: 'cfg_scale', flag: '--cfg-scale', label: 'CFG scale', type: 'number', default: 1.0, step: 0.1, hint: 'Classifier-free guidance scale (mainly for stable-audio-open).' },
+      { key: 'sampler_type', flag: '--sampler-type', label: 'Sampler type', type: 'text', default: 'pingpong' },
+      { key: 'seed', flag: '--seed', label: 'Seed', type: 'number', default: -1, step: 1, hint: '-1 for random.' },
+      { key: 'outdir', flag: '--outdir', label: 'Output dir (optional)', type: 'text', default: '', placeholder: 'Audio/output/my_run', allowEmpty: true, wide: true }
+    ],
+    note: 'Run from the repo root with your venv activated. Requires model weights downloaded (see README).'
+  },
+  {
+    id: 'sampleReplace-a2a',
+    group: 'Python tools',
+    name: 'sampleReplace.py — audio-to-audio',
+    path: 'python/sampleReplace.py',
+    description: 'Restyle existing audio files guided by a text prompt. Processes all audio files in --indir.',
+    mode: 'python',
+    command: 'python python/sampleReplace.py',
+    fields: [
+      { key: 'model', flag: '--model', label: 'Model', type: 'select', options: ['stable-audio-open-small','stable-audio-open'], default: 'stable-audio-open-small' },
+      { key: 'indir', flag: '--indir', label: 'Input directory (--indir)', type: 'text', default: 'Audio/input', required: true, wide: true, hint: 'Folder containing source audio files (.wav, .flac, .mp3, .ogg, .aiff).' },
+      { key: 'prompt', flag: '--prompt', label: 'Prompt', type: 'text', default: 'warm analog pad', wide: true, hint: 'Applied to every file unless using --prompt-file.' },
+      { key: 'prompt_file', flag: '--prompt-file', label: 'Prompt file JSON (optional)', type: 'select', options: [''].concat(PROMPT_JSON_FILES), default: '', allowEmpty: true, wide: true, hint: 'JSON mapping filenames to prompts (from scripts/). Files without an entry fall back to --prompt. Leave blank to disable.' },
+      { key: 'noise_level', flag: '--noise-level', label: 'Noise level (0-1)', type: 'number', default: 0.3, min: 0, max: 1, step: 0.05, hint: 'Lower = closer to original. Higher = more departure.' },
+      { key: 'steps', flag: '--steps', label: 'Steps', type: 'number', default: 8, min: 1, step: 1 },
+      { key: 'cfg_scale', flag: '--cfg-scale', label: 'CFG scale', type: 'number', default: 1.0, step: 0.1 },
+      { key: 'sampler_type', flag: '--sampler-type', label: 'Sampler type', type: 'text', default: 'pingpong' },
+      { key: 'seed', flag: '--seed', label: 'Seed', type: 'number', default: -1, step: 1 },
+      { key: 'duration', flag: '--duration', label: 'Duration (seconds, optional)', type: 'number', default: '', allowEmpty: true, step: 0.1, hint: 'Default: match input duration.' },
+      { key: 'outdir', flag: '--outdir', label: 'Output dir (optional)', type: 'text', default: '', placeholder: 'Audio/output/a2a_run', allowEmpty: true, wide: true }
+    ],
+    note: 'Noise level guide: 0.1–0.2 subtle restyling, 0.3–0.5 moderate, 0.6–0.8 substantial regeneration.'
+  },
+  {
+    id: 'interpolateGen',
+    group: 'Python tools',
+    name: 'interpolateGen.py — parameter sweep',
+    path: 'python/interpolateGen.py',
+    description: 'Generate multiple outputs while linearly sweeping one parameter. Supports text-to-audio or audio-to-audio (single file or folder).',
+    mode: 'python',
+    command: 'python python/interpolateGen.py',
+    fields: [
+      { key: 'model', flag: '--model', label: 'Model', type: 'select', options: ['stable-audio-open-small','stable-audio-open'], default: 'stable-audio-open-small' },
+      { key: 'prompt', flag: '--prompt', label: 'Prompt', type: 'text', default: 'dreamy pads', required: true, wide: true },
+      { key: 'init_audio', flag: '--init-audio', label: 'Init audio (file or folder, optional)', type: 'text', default: '', placeholder: 'Audio/keys.wav  OR  my_samples/', allowEmpty: true, wide: true, hint: 'Leave empty for text-to-audio. Provide a file or folder for audio-to-audio.' },
+      { key: 'param', flag: '--param', label: 'Sweep parameter', type: 'select', options: ['init_noise_level','cfg_scale','steps','sigma_min','sigma_max','seed'], default: 'init_noise_level' },
+      { key: 'start', flag: '--start', label: 'Start value', type: 'number', default: 0.1, step: 0.01 },
+      { key: 'end', flag: '--end', label: 'End value', type: 'number', default: 0.9, step: 0.01 },
+      { key: 'n', flag: '-n', label: 'Number of outputs (-n)', type: 'number', default: 10, min: 1, step: 1 },
+      { key: 'steps', flag: '--steps', label: 'Steps (when not swept)', type: 'number', default: 8, min: 1, step: 1 },
+      { key: 'cfg_scale', flag: '--cfg_scale', label: 'CFG scale (when not swept)', type: 'number', default: 1.0, step: 0.1 },
+      { key: 'init_noise_level', flag: '--init_noise_level', label: 'Init noise level (when not swept)', type: 'number', default: 0.3, min: 0, max: 1, step: 0.05 },
+      { key: 'sampler_type', flag: '--sampler_type', label: 'Sampler type', type: 'text', default: 'pingpong' },
+      { key: 'seed', flag: '--seed', label: 'Seed', type: 'number', default: -1, step: 1 },
+      { key: 'duration', flag: '--duration', label: 'Duration (seconds)', type: 'number', default: 11, min: 1, step: 0.1 },
+      { key: 'outdir', flag: '--outdir', label: 'Output dir (optional)', type: 'text', default: '', placeholder: 'Audio/output/my_sweep', allowEmpty: true, wide: true },
+      { key: 'match_source_length', flag: '--match-source-length', label: 'Match source length', type: 'checkbox', default: false, hint: 'Trim outputs to each source file duration (audio-to-audio only).' }
+    ],
+    note: 'For batch audio-to-audio, pass a folder to --init-audio. The sweep runs for each file; model loads once.'
+  },
+  {
+    id: 'segment_audio',
+    group: 'Python tools',
+    name: 'segment_audio.py — split audio into clips',
+    path: 'python/segment_audio.py',
+    description: 'Split an audio file into equal-length segments under a max duration.',
+    mode: 'python',
+    command: 'python python/segment_audio.py',
+    fields: [
+      { key: 'input', flag: '__positional__', label: 'Input audio file', type: 'text', default: 'Audio/input.wav', required: true, wide: true },
+      { key: 'max_seconds', flag: '--max-seconds', label: 'Max seconds per segment', type: 'number', default: 11, min: 0.1, step: 0.1 },
+      { key: 'overlap_ms', flag: '--overlap-ms', label: 'Overlap (ms)', type: 'number', default: 0, min: 0, step: 1, hint: 'Overlap added to each side for crossfading.' },
+      { key: 'output_dir', flag: '--output-dir', label: 'Output dir (optional)', type: 'text', default: '', placeholder: 'Audio/segments/my_segments', allowEmpty: true, wide: true }
+    ],
+    note: 'Useful for preparing source material before an init_noise_level sweep pipeline.'
+  },
+  {
+    id: 'bringConcatenationsToParent',
+    group: 'Python tools',
+    name: 'bringConcatenationsToParent.py — collect concatenated mixes',
+    path: 'python/bringConcatenationsToParent.py',
+    description: 'Move audio files from nested concatenated/ folders up to a destination directory.',
+    mode: 'python',
+    command: 'python python/bringConcatenationsToParent.py',
+    fields: [
+      { key: 'search_dir', flag: '__positional__', label: 'Search directory', type: 'text', default: 'Audio/output', required: true, wide: true, hint: 'Directory tree to search for concatenated/ folders.' },
+      { key: 'dest', flag: '--dest', label: 'Destination dir (optional)', type: 'text', default: '', placeholder: 'Audio/output/collected', allowEmpty: true, wide: true, hint: 'Where to move files. Defaults to search_dir.' }
+    ],
+    note: 'Handy after pipeline runs that create per-prompt concatenated/ folders.'
+  },
+  // ===== Bash / pipeline scripts =====
+  {
+    id: 'bash-text-to-audio',
+    group: 'Bash scripts (scripts/)',
+    name: 'text-to-audio.sh (template)',
+    path: 'scripts/text-to-audio.sh',
+    description: 'Simple bash wrapper for a text-to-audio generation. Edit the prompt/count/duration in the command.',
+    mode: 'template',
+    template: ({ prompt, n, duration }) => `python python/sampleReplace.py --prompt ${sh(prompt)} -n ${n} --duration ${duration}`,
+    fields: [
+      { key: 'prompt', label: 'Prompt', type: 'text', default: 'dark ambient texture', required: true, wide: true },
+      { key: 'n', label: 'Number of files (-n)', type: 'number', default: 3, min: 1, step: 1 },
+      { key: 'duration', label: 'Duration (seconds)', type: 'number', default: 10, min: 1, step: 0.1 }
+    ],
+    note: 'Equivalent to the pattern in scripts/text-to-audio.sh. Run from repo root.'
+  },
+  {
+    id: 'bash-audio-to-audio',
+    group: 'Bash scripts (scripts/)',
+    name: 'audio-to-audio.sh (template)',
+    path: 'scripts/audio-to-audio.sh',
+    description: 'Audio-to-audio init_noise_level sweep on a single file (the common pattern used in scripts/audio-to-audio.sh).',
+    mode: 'template',
+    template: (v) => `python python/interpolateGen.py --init-audio ${sh(v.init_audio)} --prompt ${sh(v.prompt)} --param init_noise_level --start ${v.start} --end ${v.end} -n ${v.n}`,
+    fields: [
+      { key: 'init_audio', label: 'Init audio file', type: 'text', default: 'Audio/voice-sample.wav', required: true, wide: true },
+      { key: 'prompt', label: 'Prompt', type: 'text', default: 'solo string bass', required: true, wide: true },
+      { key: 'start', label: 'Start (noise level)', type: 'number', default: 0.1, step: 0.01 },
+      { key: 'end', label: 'End (noise level)', type: 'number', default: 0.9, step: 0.01 },
+      { key: 'n', label: 'Steps (-n)', type: 'number', default: 15, min: 1, step: 1 }
+    ],
+    note: 'scripts/audio-to-audio.sh contains similar example commands (some commented out).'
+  },
+  {
+    id: 'bash-music51',
+    group: 'Bash scripts (scripts/)',
+    name: 'music51_01.sh — Live Laptop pipeline',
+    path: 'scripts/music51_01.sh',
+    description: 'Pipeline: clear output dir, segment a WAV, then for each prompt sweep init_noise_level and concatenate. Supports env overrides.',
+    mode: 'template',
+    template: (v) => {
+      const env = [];
+      if (v.skip_clear) env.push('SKIP_CLEAR_OUTPUT_DIR=1');
+      if (v.skip_segment) env.push('SKIP_SEGMENT_STEP=1');
+      if (v.audio_file) env.push(`AUDIO_FILE=${sh(v.audio_file)}`);
+      if (v.segments_dir) env.push(`SEGMENTS_DIR=${sh(v.segments_dir)}`);
+      if (v.output_dir) env.push(`OUTPUT_DIR=${sh(v.output_dir)}`);
+      if (v.prompt_file) env.push(`PROMPT_FILE=${sh(v.prompt_file)}`);
+      if (v.max_segments) env.push(`MAX_SEGMENTS=${sh(String(v.max_segments))}`);
+      if (v.segment_max_seconds) env.push(`SEGMENT_MAX_SECONDS=${sh(String(v.segment_max_seconds))}`);
+      const prefix = env.length ? env.join(' ') + ' ' : '';
+      return `${prefix}bash scripts/music51_01.sh`;
+    },
+    fields: [
+      { key: 'skip_clear', label: 'Skip clearing OUTPUT_DIR', type: 'checkbox', default: false },
+      { key: 'skip_segment', label: 'Skip segment step (reuse existing segments)', type: 'checkbox', default: false },
+      { key: 'audio_file', label: 'AUDIO_FILE', type: 'text', default: '/Users/brandonwoosnyder/Dropbox/docs-d/06_Live_Laptop/Live Max Instrument/LiveLaptopInstrument2/data/saoLink/buff8.wav', wide: true },
+      { key: 'segments_dir', label: 'SEGMENTS_DIR', type: 'text', default: '/Users/brandonwoosnyder/Dropbox/docs-d/06_Live_Laptop/Live Max Instrument/LiveLaptopInstrument2/data/saoLink/Segments', wide: true },
+      { key: 'output_dir', label: 'OUTPUT_DIR', type: 'text', default: '/Users/brandonwoosnyder/Dropbox/docs-d/06_Live_Laptop/Live Max Instrument/LiveLaptopInstrument2/data/saoOutfiles', wide: true },
+      { key: 'prompt_file', label: 'PROMPT_FILE', type: 'select', options: PROMPT_JSON_FILES, default: 'scripts/music51_01_prompts.json', wide: true, hint: 'Prompt JSON from scripts/.' },
+      { key: 'segment_max_seconds', label: 'SEGMENT_MAX_SECONDS', type: 'number', default: 11, min: 1, step: 0.1 },
+      { key: 'max_segments', label: 'MAX_SEGMENTS (empty = all)', type: 'text', default: '', allowEmpty: true }
+    ],
+    note: 'This script has hard-coded local paths. The env vars above override them before the script runs (only those the script reads from env). For deeper changes, edit the script or copy it.'
+  },
+  {
+    id: 'bash-rajna',
+    group: 'Bash scripts (scripts/)',
+    name: 'RajnaVocalInstrument_01.sh — pooled corpus sweep',
+    path: 'scripts/RajnaVocalInstrument_01.sh',
+    description: 'Segments every audio file in an input folder, pools segments, then runs an init_noise_level sweep per prompt and concatenates.',
+    mode: 'template',
+    template: (v) => {
+      const env = [];
+      if (v.skip_segment) env.push('SKIP_SEGMENT_STEP=1');
+      if (v.infiles_dir) env.push(`INFILES_DIR=${sh(v.infiles_dir)}`);
+      if (v.prompt_file) env.push(`PROMPT_FILE=${sh(v.prompt_file)}`);
+      if (v.segments_root) env.push(`SEGMENTS_ROOT=${sh(v.segments_root)}`);
+      if (v.max_segment_seconds) env.push(`MAX_SEGMENT_SECONDS=${sh(String(v.max_segment_seconds))}`);
+      if (v.max_segments) env.push(`MAX_SEGMENTS=${sh(String(v.max_segments))}`);
+      const prefix = env.length ? env.join(' ') + ' ' : '';
+      return `${prefix}bash scripts/RajnaVocalInstrument_01.sh`;
+    },
+    fields: [
+      { key: 'skip_segment', label: 'Skip segment step (reuse existing pool)', type: 'checkbox', default: false },
+      { key: 'infiles_dir', label: 'INFILES_DIR', type: 'text', default: '/Users/brandonwoosnyder/Documents/01_Creative_Work/2026/Rajna Brandon Duo - Music 212 Fall 2026/vocal-instrument/infiles', wide: true },
+      { key: 'prompt_file', label: 'PROMPT_FILE', type: 'select', options: PROMPT_JSON_FILES, default: 'scripts/rajna_vocal_instrument_prompts.json', wide: true, hint: 'Prompt JSON from scripts/.' },
+      { key: 'segments_root', label: 'SEGMENTS_ROOT (optional)', type: 'text', default: '', placeholder: 'Audio/segments/rajna_vocal_instrument', allowEmpty: true, wide: true },
+      { key: 'max_segment_seconds', label: 'MAX_SEGMENT_SECONDS', type: 'number', default: 11, min: 1, step: 0.1 },
+      { key: 'max_segments', label: 'MAX_SEGMENTS (empty = all)', type: 'text', default: '', allowEmpty: true }
+    ],
+    note: 'Applies each prompt to a pooled folder of segments from all source recordings. Env overrides shown are the ones read by the script.'
+  },
+  {
+    id: 'bash-joo',
+    group: 'Bash scripts (scripts/)',
+    name: 'joo.sh — segment + prompt sweep pipeline',
+    path: 'scripts/joo.sh',
+    description: 'Segments one audio file, then sweeps init_noise_level per prompt and concatenates. Env-overridable.',
+    mode: 'template',
+    template: (v) => {
+      const env = [];
+      if (v.skip_segment) env.push('SKIP_SEGMENT_STEP=1');
+      if (v.audio_file) env.push(`AUDIO_FILE=${sh(v.audio_file)}`);
+      if (v.segments_dir) env.push(`SEGMENTS_DIR=${sh(v.segments_dir)}`);
+      if (v.max_segment_seconds) env.push(`MAX_SEGMENT_SECONDS=${sh(String(v.max_segment_seconds))}`);
+      const prefix = env.length ? env.join(' ') + ' ' : '';
+      // prompt/max segments/sweep are script constants; show a note and still build a usable invocation
+      return `${prefix}bash scripts/joo.sh`;
+    },
+    fields: [
+      { key: 'skip_segment', label: 'Skip segment step (reuse existing segments)', type: 'checkbox', default: false },
+      { key: 'audio_file', label: 'AUDIO_FILE', type: 'text', default: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MutilCorpus6_KAACMixtapes/Gravity/gravity - sara bareilles.wav', wide: true },
+      { key: 'segments_dir', label: 'SEGMENTS_DIR (optional)', type: 'text', default: '', allowEmpty: true, wide: true, placeholder: '(defaults next to audio file)' },
+      { key: 'max_segment_seconds', label: 'MAX_SEGMENT_SECONDS', type: 'number', default: 11, min: 1, step: 0.1 }
+    ],
+    note: 'PROMPT_FILE, MAX_SEGMENTS, SWEEP_N, and sweep range are set inside the script. Use this to pick the source audio; edit the script for prompt/sweep changes.'
+  },
+  {
+    id: 'bash-mixtapes02',
+    group: 'Bash scripts (scripts/)',
+    name: 'Mixtapes_02.sh — segment + prompt sweep pipeline',
+    path: 'scripts/Mixtapes_02.sh',
+    description: 'Like joo.sh: segment one file, then init_noise_level sweep per prompt + concatenate. Env-overridable source.',
+    mode: 'template',
+    template: (v) => {
+      const env = [];
+      if (v.skip_segment) env.push('SKIP_SEGMENT_STEP=1');
+      if (v.audio_file) env.push(`AUDIO_FILE=${sh(v.audio_file)}`);
+      if (v.segments_dir) env.push(`SEGMENTS_DIR=${sh(v.segments_dir)}`);
+      if (v.max_segment_seconds) env.push(`MAX_SEGMENT_SECONDS=${sh(String(v.max_segment_seconds))}`);
+      const prefix = env.length ? env.join(' ') + ' ' : '';
+      return `${prefix}bash scripts/Mixtapes_02.sh`;
+    },
+    fields: [
+      { key: 'skip_segment', label: 'Skip segment step', type: 'checkbox', default: false },
+      { key: 'audio_file', label: 'AUDIO_FILE', type: 'text', default: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MutilCorpus6_KAACMixtapes/Gravity/gravity - sara bareilles.wav', wide: true },
+      { key: 'segments_dir', label: 'SEGMENTS_DIR (optional)', type: 'text', default: '', allowEmpty: true, wide: true },
+      { key: 'max_segment_seconds', label: 'MAX_SEGMENT_SECONDS', type: 'number', default: 11, min: 1, step: 0.1 }
+    ],
+    note: 'Prompt file/sweep params are defined inside the script (see source below).'
+  },
+  {
+    id: 'bash-wail',
+    group: 'Bash scripts (scripts/)',
+    name: 'WailStretchSMALL_pipeline.sh — Somax corpus sweep',
+    path: 'scripts/WailStretchSMALL_pipeline.sh',
+    description: 'Somax-corpus based pipeline (segment corpus -> per-prompt init_noise_level sweep -> organize/concat). Uses hard-coded paths; can skip segmentation.',
+    mode: 'template',
+    template: (v) => {
+      const env = [];
+      if (v.skip_segment) env.push('SKIP_SEGMENT_STEP=1');
+      const prefix = env.length ? env.join(' ') + ' ' : '';
+      return `${prefix}bash scripts/WailStretchSMALL_pipeline.sh`;
+    },
+    fields: [
+      { key: 'skip_segment', label: 'Skip segment step (SKIP_SEGMENT_STEP=1)', type: 'checkbox', default: true, hint: 'Recommended when SEGMENTS_DIR is already populated (as in the default config).' }
+    ],
+    note: 'Most paths/prompts/sweep values are hard-coded in this script. Copy it to a new script when making a new variant (this is the established pattern in scripts/).'
+  },
+  {
+    id: 'bash-sally',
+    group: 'Bash scripts (scripts/)',
+    name: 'SallyDaley_01.sh — Somax corpus sweep',
+    path: 'scripts/SallyDaley_01.sh',
+    description: 'Somax-corpus sweep pipeline variant for Sally Daley segments. Hard-coded paths; skip segmentation if segments exist.',
+    mode: 'template',
+    template: (v) => {
+      const env = [];
+      if (v.skip_segment) env.push('SKIP_SEGMENT_STEP=1');
+      const prefix = env.length ? env.join(' ') + ' ' : '';
+      return `${prefix}bash scripts/SallyDaley_01.sh`;
+    },
+    fields: [
+      { key: 'skip_segment', label: 'Skip segment step (SKIP_SEGMENT_STEP=1)', type: 'checkbox', default: true }
+    ],
+    note: 'Hard-coded paths/prompts inside the script; edit or duplicate the script for new runs.'
+  },
+  {
+    id: 'bash-alto',
+    group: 'Bash scripts (scripts/)',
+    name: 'alto_recorder_pipeline.sh — Somax corpus sweep',
+    path: 'scripts/alto_recorder_pipeline.sh',
+    description: 'Segments a Somax2 corpus (audio + pickle) then runs per-prompt init_noise_level sweep and concatenation.',
+    mode: 'template',
+    template: () => `bash scripts/alto_recorder_pipeline.sh`,
+    fields: [],
+    note: 'Fully configured inside the script (AUDIO_FILE, PICKLE_FILE, SEGMENTS_DIR, PROMPT_FILE, sweep params). Copy/edit the script for variants.'
+  },
+  {
+    id: 'bash-organize',
+    group: 'Bash scripts (scripts/)',
+    name: 'organize_output.sh — collect & rename concatenated outputs',
+    path: 'scripts/organize_output.sh',
+    description: 'Finds promptXX dirs under a base dir, renames concatenated WAVs with prompt labels, moves to final_output/, and deletes noise_level-* dirs.',
+    mode: 'template',
+    template: (v) => `bash scripts/organize_output.sh ${sh(v.base_dir)}`,
+    fields: [
+      { key: 'base_dir', label: 'Base output directory', type: 'text', default: 'Audio/output', required: true, wide: true, hint: 'Directory containing promptXX_* folders.' }
+    ],
+    note: 'Destructive cleanup: removes noise_level-* subdirs after moving concatenated files. Point it at the right run folder.'
+  },
+
+  // ===== sh builder =====
+  {
+    id: 'sh-builder-pipeline',
+    group: 'sh builder',
+    name: 'Pipeline .sh builder (segment → sweep → concat)',
+    path: 'scripts/<new>.sh',
+    description: 'Build a bash pipeline script like the existing scripts/: optional segment step, init_noise_level sweep per prompt, concat/organize, optional collect. Pick a base script to prefill settings.',
+    mode: 'shbuilder',
+    builderKind: 'pipeline',
+    fields: [
+      { key: 'base_script', label: 'Base script (prefill from scripts/)', type: 'select', options: [
+          { value: '', label: '(none — start from defaults)' },
+          { value: 'scripts/Mixtapes_01.sh', label: 'scripts/Mixtapes_01.sh' },
+          { value: 'scripts/Mixtapes_02.sh', label: 'scripts/Mixtapes_02.sh' },
+          { value: 'scripts/Mixtapes_03.sh', label: 'scripts/Mixtapes_03.sh' },
+          { value: 'scripts/NOTEPAD.sh', label: 'scripts/NOTEPAD.sh' },
+          { value: 'scripts/RajnaVocalInstrument_01.sh', label: 'scripts/RajnaVocalInstrument_01.sh' },
+          { value: 'scripts/SallyDaley_01.sh', label: 'scripts/SallyDaley_01.sh' },
+          { value: 'scripts/WailStretchSMALL_pipeline.sh', label: 'scripts/WailStretchSMALL_pipeline.sh' },
+          { value: 'scripts/WailStretchSMALL_pipeline_curated.sh', label: 'scripts/WailStretchSMALL_pipeline_curated.sh' },
+          { value: 'scripts/alto_recorder_pipeline.sh', label: 'scripts/alto_recorder_pipeline.sh' },
+          { value: 'scripts/alto_recorder_pipeline_15step.sh', label: 'scripts/alto_recorder_pipeline_15step.sh' },
+          { value: 'scripts/audio-to-audio.sh', label: 'scripts/audio-to-audio.sh' },
+          { value: 'scripts/gecVoxFullSMALL_pipeline_15step.sh', label: 'scripts/gecVoxFullSMALL_pipeline_15step.sh' },
+          { value: 'scripts/gecVoxFull_pipeline_15step.sh', label: 'scripts/gecVoxFull_pipeline_15step.sh' },
+          { value: 'scripts/joo.sh', label: 'scripts/joo.sh' },
+          { value: 'scripts/music51_01.sh', label: 'scripts/music51_01.sh' },
+          { value: 'scripts/organize_output.sh', label: 'scripts/organize_output.sh' },
+          { value: 'scripts/text-to-audio.sh', label: 'scripts/text-to-audio.sh' }
+        ], default: '', wide: true, hint: 'Pick an existing script from /scripts to prefill the fields below. You can then tweak and export a new .sh. (Best-effort mapping for known pipeline patterns.)' },
+      { key: 'script_name', label: 'Script name (for download)', type: 'text', default: 'my_pipeline.sh', wide: true, hint: 'Used when downloading the .sh file.' },
+      { key: 'include_clear_output', label: 'Include STEP 0: clear OUTPUT_DIR', type: 'checkbox', default: false, hint: 'Like music51_01.sh (find -mindepth 1 -delete). Guarded against empty/"/".' },
+      { key: 'output_dir', label: 'OUTPUT_DIR', type: 'text', default: 'Audio/output/my_run', wide: true, hint: 'Parent output directory. Used by clear step and as sweep output base.' },
+      { key: 'include_segment', label: 'Include STEP 1: segment audio (segment_audio.py)', type: 'checkbox', default: true, hint: 'Splits a source WAV into equal-length clips. Can be skipped at runtime with SKIP_SEGMENT_STEP=1.' },
+      { key: 'audio_file', label: 'AUDIO_FILE (source to segment)', type: 'text', default: 'Audio/input.wav', wide: true },
+      { key: 'segments_dir', label: 'SEGMENTS_DIR', type: 'text', default: 'Audio/segments/my_segments', wide: true, hint: 'Where segments are written/read.' },
+      { key: 'segment_max_seconds', label: 'SEGMENT_MAX_SECONDS', type: 'number', default: 11, min: 1, step: 0.1 },
+      { key: 'skip_segment_default', label: 'Default SKIP_SEGMENT_STEP=1', type: 'checkbox', default: false, hint: 'Sets the script default to skip segmentation (you can still override at runtime).' },
+      { key: 'max_segments', label: 'MAX_SEGMENTS (empty = all)', type: 'text', default: '', allowEmpty: true, hint: 'Optional subset for quick iteration (symlinks first N segments).' },
+
+      { key: 'prompt_file', label: 'PROMPT_FILE', type: 'select', options: PROMPT_JSON_FILES, default: 'scripts/music51_01_prompts.json', wide: true, hint: 'JSON array of prompts (same format as existing scripts/*_prompts.json).' },
+      { key: 'sweep_param', label: 'Sweep parameter', type: 'select', options: ['init_noise_level','cfg_scale','steps','sigma_min','sigma_max','seed'], default: 'init_noise_level', hint: 'interpolateGen.py --param value.' },
+      { key: 'sweep_start', label: 'Sweep start', type: 'number', default: 0.5, step: 0.01 },
+      { key: 'sweep_end', label: 'Sweep end', type: 'number', default: 0.9, step: 0.01 },
+      { key: 'sweep_n', label: 'Sweep N (-n)', type: 'number', default: 6, min: 1, step: 1 },
+      { key: 'gen_steps', label: 'Generation steps (--steps)', type: 'number', default: 15, min: 1, step: 1 },
+      { key: 'cfg_scale', label: 'CFG scale (--cfg_scale)', type: 'number', default: 1, step: 0.1 },
+      { key: 'sampler_type', label: 'Sampler type', type: 'text', default: 'pingpong' },
+      { key: 'match_source_length', label: 'Pass --match-source-length', type: 'checkbox', default: true },
+      { key: 'model', label: 'Model (optional)', type: 'select', options: ['','stable-audio-open-small','stable-audio-open'], default: 'stable-audio-open-small', hint: 'Leave blank to use interpolateGen.py default.' },
+
+      { key: 'include_concat', label: 'Include STEP 3: organize + concatenate by noise level', type: 'checkbox', default: true, hint: 'Runs workflow_noise_level_concat.py (used by existing pipelines).' },
+      { key: 'include_collect', label: 'Include STEP 4: move concatenated files to OUTPUT_DIR', type: 'checkbox', default: false, hint: 'Runs python/bringConcatenationsToParent.py (like music51_01.sh).' },
+      { key: 'outdir_pattern', label: 'Per-prompt OUTDIR pattern', type: 'select', options: [
+          { value: 'output_prompt_ts', label: '${OUTPUT_DIR}/promptXX_sweep_<param>_${TIMESTAMP}' },
+          { value: 'audio_output_prompt_ts', label: 'Audio/output/promptXX_sweep_<param>_${TIMESTAMP}' }
+        ], default: 'output_prompt_ts', wide: true, hint: 'Where each prompt sweep writes. First option uses OUTPUT_DIR.' }
+    ],
+    note: 'This builder only emits patterns found in existing scripts (segment_audio.py, interpolateGen.py, workflow_noise_level_concat.py, bringConcatenationsToParent.py, prompt loop, SKIP_* flags). Export/download uses a browser Blob (no backend).'
+  },
+  {
+    id: 'sh-builder-simple',
+    group: 'sh builder',
+    name: 'Simple .sh builder (one command)',
+    path: 'scripts/<new>.sh',
+    description: 'Build a minimal bash script that runs a single sampleReplace or interpolateGen command (like text-to-audio.sh / audio-to-audio.sh). Pick a base script to prefill.',
+    mode: 'shbuilder',
+    builderKind: 'simple',
+    fields: [
+      { key: 'base_script', label: 'Base script (prefill from scripts/)', type: 'select', options: [
+          { value: '', label: '(none — start from defaults)' },
+          { value: 'scripts/text-to-audio.sh', label: 'scripts/text-to-audio.sh' },
+          { value: 'scripts/audio-to-audio.sh', label: 'scripts/audio-to-audio.sh' }
+        ], default: '', wide: true, hint: 'Pick an existing simple script to prefill the fields below, then tweak.' },
+      { key: 'script_name', label: 'Script name (for download)', type: 'text', default: 'my_command.sh', wide: true },
+      { key: 'tool', label: 'Command', type: 'select', options: [
+          { value: 'sampleReplace_tta', label: 'sampleReplace.py (text-to-audio)' },
+          { value: 'sampleReplace_a2a', label: 'sampleReplace.py (audio-to-audio)' },
+          { value: 'interpolateGen', label: 'interpolateGen.py (sweep)' }
+        ], default: 'sampleReplace_tta' },
+      { key: 'model', label: 'Model', type: 'select', options: ['stable-audio-open-small','stable-audio-open'], default: 'stable-audio-open-small' },
+      { key: 'prompt', label: 'Prompt', type: 'text', default: 'dark ambient texture', wide: true },
+      { key: 'n', label: 'Count / N (-n)', type: 'number', default: 3, min: 1, step: 1 },
+      { key: 'duration', label: 'Duration (seconds, optional)', type: 'text', default: '10', allowEmpty: true },
+      { key: 'init_audio', label: 'Init audio / input dir (for a2a or sweep)', type: 'text', default: 'Audio/voice-sample.wav', wide: true, hint: 'For a2a: used as --indir. For sweep: used as --init-audio (file or folder).' },
+      { key: 'noise_level', label: 'Noise level (a2a) / init_noise_level (sweep fixed)', type: 'number', default: 0.3, step: 0.01 },
+      { key: 'sweep_param', label: 'Sweep param (sweep only)', type: 'select', options: ['init_noise_level','cfg_scale','steps','sigma_min','sigma_max','seed'], default: 'init_noise_level' },
+      { key: 'sweep_start', label: 'Sweep start (sweep only)', type: 'number', default: 0.1, step: 0.01 },
+      { key: 'sweep_end', label: 'Sweep end (sweep only)', type: 'number', default: 0.9, step: 0.01 },
+      { key: 'steps', label: 'Steps', type: 'number', default: 8, min: 1, step: 1 },
+      { key: 'cfg_scale', label: 'CFG scale', type: 'number', default: 1.0, step: 0.1 },
+      { key: 'sampler_type', label: 'Sampler type', type: 'text', default: 'pingpong' },
+      { key: 'seed', label: 'Seed (-1 random)', type: 'number', default: -1, step: 1 },
+      { key: 'match_source_length', label: 'Match source length (sweep a2a)', type: 'checkbox', default: false }
+    ],
+    note: 'Minimal wrapper in the style of text-to-audio.sh / audio-to-audio.sh. Export/download uses a browser Blob (no backend).'
+  }
+];
+const SOURCE_SNIPPETS = {
+  'python/sampleReplace.py': `# sampleReplace.py (key flags)
+# Modes:
+#   text-to-audio:  python python/sampleReplace.py --prompt "..." -n 3 --duration 10
+#   audio-to-audio: python python/sampleReplace.py --indir my_samples --prompt "..." --noise-level 0.3
+#
+# Flags:
+#   --model {stable-audio-open-small,stable-audio-open}  (default: stable-audio-open-small)
+#   --indir DIR                 Input dir (omit for text-to-audio)
+#   --outdir DIR                Output dir (default: Audio/output/...)
+#   --prompt TEXT               Text prompt (required for text-to-audio)
+#   --prompt-file JSON          Map filenames -> prompts (audio-to-audio)
+#   --noise-level 0-1           How far from original (audio-to-audio, default: 0.3)
+#   --steps N                   Diffusion steps (default: 8)
+#   --cfg-scale FLOAT           CFG scale (default: 1.0)
+#   --sampler-type TYPE         Sampler (default: pingpong)
+#   --seed N                    Seed (-1 random)
+#   --duration SECS             Output duration
+#   -n N                        Number of files (text-to-audio only)`,
+  'python/interpolateGen.py': `# interpolateGen.py (key flags)
+# Sweep one parameter linearly across N outputs.
+# --init-audio accepts a single file OR a folder of audio files.
+#
+# Examples:
+#   python python/interpolateGen.py --prompt "warm analog pad" --param cfg_scale --start 0 --end 15 -n 5
+#   python python/interpolateGen.py --init-audio Audio/keys.wav --prompt "dreamy pads" --param init_noise_level --start 0.1 --end 0.9 -n 10
+#   python python/interpolateGen.py --init-audio my_samples/ --prompt "dreamy pads" --param init_noise_level --start 0.1 --end 0.9 -n 5 --match-source-length
+#
+# Flags:
+#   --model {stable-audio-open-small,stable-audio-open}
+#   --prompt TEXT
+#   --param {cfg_scale,steps,sigma_min,sigma_max,init_noise_level,seed}
+#   --start FLOAT  --end FLOAT  -n N
+#   --init-audio PATH           File or folder (omit for text-to-audio)
+#   --init_noise_level FLOAT    (when not sweeping it, default 0.3)
+#   --match-source-length       Trim output to source duration (audio-to-audio)
+#   --steps INT  --cfg_scale FLOAT  --seed INT  --duration SECS
+#   --sampler_type TYPE  --sigma_min FLOAT  --sigma_max FLOAT
+#   --outdir DIR`,
+  'python/segment_audio.py': `# segment_audio.py
+# python segment_audio.py input.wav --max-seconds 11 --output-dir segments
+# Flags: input (positional), --max-seconds (default 11), --overlap-ms (default 0), --output-dir`,
+  'python/bringConcatenationsToParent.py': `# bringConcatenationsToParent.py
+# python python/bringConcatenationsToParent.py <search_dir> [--dest <dest_dir>]
+# Moves audio files from nested concatenated/ folders up to a destination root.`,
+  'scripts/text-to-audio.sh': `#!/usr/bin/env bash
+set -euo pipefail
+PROJ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$PROJ_ROOT"
+
+python python/sampleReplace.py --prompt "dark ambient texture" -n 3 --duration 10`,
+  'scripts/audio-to-audio.sh': `#!/usr/bin/env bash
+set -euo pipefail
+PROJ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$PROJ_ROOT"
+
+# python python/interpolateGen.py --init-audio "Audio/voice-sample.wav" --prompt "" --param init_noise_level --start 0.1 --end 0.9 -n 10
+# python python/interpolateGen.py --init-audio "Audio/voice-sample.wav" --prompt "growling dubstep bass vocal fry" --param init_noise_level --start 0.1 --end 0.9 -n 15
+python python/interpolateGen.py --init-audio "Audio/voice-sample.wav" --prompt "solo string bass" --param init_noise_level --start 0.1 --end 0.9 -n 15`,
+  'scripts/music51_01.sh': `# music51_01.sh (summary)
+# Step 0: clear OUTPUT_DIR (SKIP_CLEAR_OUTPUT_DIR=1 to keep)
+# Step 1: segment AUDIO_FILE via python/segment_audio.py (SKIP_SEGMENT_STEP=1 to reuse)
+# Step 2-4: per prompt in PROMPT_FILE -> interpolateGen init_noise_level sweep
+#          -> workflow_noise_level_concat.py -> bringConcatenationsToParent.py
+# Key env/vars: AUDIO_FILE, SEGMENTS_DIR, OUTPUT_DIR, PROMPT_FILE, MAX_SEGMENTS,
+#               SEGMENT_MAX_SECONDS, SWEEP_N (in-script), SKIP_* flags`,
+  'scripts/RajnaVocalInstrument_01.sh': `# RajnaVocalInstrument_01.sh (summary)
+# Segments EVERY audio file in INFILES_DIR, pools segments, then per-prompt sweep.
+# Env overrides: INFILES_DIR, PROMPT_FILE, SEGMENTS_ROOT, MAX_SEGMENT_SECONDS,
+#                MAX_SEGMENTS, SKIP_SEGMENT_STEP=1
+# Hard-coded: SWEEP_N=12, SWEEP_START=0.5, SWEEP_END=0.9, --steps 15, --cfg_scale 1`,
+  'scripts/joo.sh': `# joo.sh (summary)
+# Segments one audio file, then per-prompt init_noise_level sweep + concat.
+# Env overrides: SKIP_SEGMENT_STEP, AUDIO_FILE, SEGMENTS_DIR, MAX_SEGMENT_SECONDS
+# Hard-coded: PROMPT_FILE (joo_prompts.json), MAX_SEGMENTS=6, SWEEP_N=4,
+#             sweep start 0.5 end 0.9, steps 15, cfg_scale 1`,
+  'scripts/Mixtapes_02.sh': `# Mixtapes_02.sh (summary)
+# Segment one file, then per-prompt init_noise_level sweep + concat.
+# Env overrides: SKIP_SEGMENT_STEP, AUDIO_FILE, SEGMENTS_DIR, MAX_SEGMENT_SECONDS
+# Hard-coded: PROMPT_FILE (mixtapes_02_prompts.json), MAX_SEGMENTS="", SWEEP_N=6`,
+  'scripts/WailStretchSMALL_pipeline.sh': `# WailStretchSMALL_pipeline.sh (summary)
+# Somax-corpus pipeline: (optionally) segment_corpus.py, then per-prompt
+# interpolateGen init_noise_level sweep + workflow_noise_level_concat.py.
+# Uses hard-coded AUDIO_FILE/PICKLE_FILE/SEGMENTS_DIR/PROMPT_FILE/SWEEP_N/range.
+# SKIP_SEGMENT_STEP=1 supported.`,
+  'scripts/SallyDaley_01.sh': `# SallyDaley_01.sh (summary)
+# Somax-corpus sweep pipeline variant for Sally Daley segments.
+# Hard-coded paths/prompts. SKIP_SEGMENT_STEP=1 supported.`,
+  'scripts/alto_recorder_pipeline.sh': `# alto_recorder_pipeline.sh (summary)
+# Segments Somax2 corpus (AUDIO_FILE + PICKLE_FILE) via segment_corpus.py,
+# then per-prompt init_noise_level sweep (interpolateGen) + concat.
+# Fully configured inside the script.`,
+  'scripts/organize_output.sh': `# organize_output.sh
+# Usage: bash scripts/organize_output.sh /path/to/output_dir
+# Renames concatenated WAVs to include prompt label, moves to final_output/,
+# deletes noise_level-* subdirs. Destructive cleanup.`
+};
+
+function sh(value) {
+  const s = String(value ?? '');
+  if (s === '') return "''";
+  // Safe single-quote for POSIX shells.
+  if (/^[A-Za-z0-9_./:@%+=,-]+$/.test(s)) return s;
+  return "'" + s.replace(/'/g, "'\"'\"'") + "'";
+}
+
+function getDefaults(script) {
+  const out = {};
+  for (const f of (script.fields || [])) out[f.key] = f.default;
+  return out;
+}
+
+let activeId = SCRIPTS[0].id;
+let state = getDefaults(SCRIPTS[0]);
+
+const els = {
+  list: document.getElementById('scriptList'),
+  filter: document.getElementById('filter'),
+  title: document.getElementById('title'),
+  subtitle: document.getElementById('subtitle'),
+  tagRow: document.getElementById('tagRow'),
+  modePill: document.getElementById('modePill'),
+  fields: document.getElementById('fields'),
+  noOptions: document.getElementById('noOptions'),
+  command: document.getElementById('command'),
+  commandTitle: document.getElementById('commandTitle'),
+  status: document.getElementById('status'),
+  noteBox: document.getElementById('noteBox'),
+  source: document.getElementById('source'),
+  copyCmd: document.getElementById('copyCmd'),
+  copyScript: document.getElementById('copyScript'),
+  downloadSh: document.getElementById('downloadSh'),
+  copySource: document.getElementById('copySource'),
+  resetBtn: document.getElementById('resetBtn')
+};
+
+function activeScript() {
+  return SCRIPTS.find(s => s.id === activeId);
+}
+
+function renderList() {
+  const q = els.filter.value.trim().toLowerCase();
+  const groups = [];
+  for (const s of SCRIPTS) {
+    const hay = (s.name + ' ' + s.path + ' ' + s.description + ' ' + s.group).toLowerCase();
+    if (q && !hay.includes(q)) continue;
+    let g = groups.find(x => x.name === s.group);
+    if (!g) { g = { name: s.group, items: [] }; groups.push(g); }
+    g.items.push(s);
+  }
+  els.list.innerHTML = '';
+  for (const g of groups) {
+    const label = document.createElement('div');
+    label.className = 'group-label';
+    label.textContent = g.name;
+    els.list.appendChild(label);
+    const ul = document.createElement('ul');
+    ul.className = 'script-list';
+    for (const s of g.items) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.className = 'script-item' + (s.id === activeId ? ' active' : '');
+      btn.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="meta">${escapeHtml(s.path)}</span>`;
+      btn.onclick = () => selectScript(s.id);
+      li.appendChild(btn);
+      ul.appendChild(li);
+    }
+    els.list.appendChild(ul);
+  }
+  if (!groups.length) {
+    els.list.innerHTML = '<div style="padding:14px;color:#6a7a7f;font-size:13px;">No matches.</div>';
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function selectScript(id) {
+  activeId = id;
+  state = getDefaults(activeScript());
+  renderList();
+  renderMain();
+}
+
+const SH_BASE_PRESETS = {
+  'scripts/text-to-audio.sh': {
+    script_name: 'text-to-audio_custom.sh',
+    tool: 'sampleReplace_tta',
+    model: 'stable-audio-open-small',
+    prompt: 'dark ambient texture',
+    n: 3,
+    duration: '10',
+    init_audio: 'Audio/voice-sample.wav',
+    noise_level: 0.3,
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.1,
+    sweep_end: 0.9,
+    steps: 8,
+    cfg_scale: 1.0,
+    sampler_type: 'pingpong',
+    seed: -1,
+    match_source_length: false
+  },
+  'scripts/audio-to-audio.sh': {
+    script_name: 'audio-to-audio_custom.sh',
+    tool: 'interpolateGen',
+    model: 'stable-audio-open-small',
+    prompt: 'solo string bass',
+    n: 15,
+    duration: '',
+    init_audio: 'Audio/voice-sample.wav',
+    noise_level: 0.3,
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.1,
+    sweep_end: 0.9,
+    steps: 8,
+    cfg_scale: 1.0,
+    sampler_type: 'pingpong',
+    seed: -1,
+    match_source_length: false
+  },
+  'scripts/music51_01.sh': {
+    script_name: 'music51_01_custom.sh',
+    include_clear_output: true,
+    output_dir: '/Users/brandonwoosnyder/Dropbox/docs-d/06_Live_Laptop/Live Max Instrument/LiveLaptopInstrument2/data/saoOutfiles',
+    include_segment: true,
+    audio_file: '/Users/brandonwoosnyder/Dropbox/docs-d/06_Live_Laptop/Live Max Instrument/LiveLaptopInstrument2/data/saoLink/buff8.wav',
+    segments_dir: '/Users/brandonwoosnyder/Dropbox/docs-d/06_Live_Laptop/Live Max Instrument/LiveLaptopInstrument2/data/saoLink/Segments',
+    segment_max_seconds: 11,
+    skip_segment_default: false,
+    max_segments: '',
+    prompt_file: 'scripts/music51_01_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.6,
+    sweep_end: 0.75,
+    sweep_n: 2,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: true,
+    outdir_pattern: 'output_prompt_ts'
+  },
+  'scripts/joo.sh': {
+    script_name: 'joo_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: true,
+    audio_file: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MutilCorpus6_KAACMixtapes/Gravity/gravity - sara bareilles.wav',
+    segments_dir: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MutilCorpus6_KAACMixtapes/Gravity/segments_gravity - sara bareilles',
+    segment_max_seconds: 11,
+    skip_segment_default: false,
+    max_segments: '6',
+    prompt_file: 'scripts/joo_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.5,
+    sweep_end: 0.9,
+    sweep_n: 4,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/Mixtapes_02.sh': {
+    script_name: 'Mixtapes_02_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: true,
+    audio_file: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MutilCorpus6_KAACMixtapes/Gravity/gravity - sara bareilles.wav',
+    segments_dir: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MutilCorpus6_KAACMixtapes/Gravity/segments',
+    segment_max_seconds: 11,
+    skip_segment_default: false,
+    max_segments: '',
+    prompt_file: 'scripts/mixtapes_02_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.5,
+    sweep_end: 0.9,
+    sweep_n: 6,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/SallyDaley_01.sh': {
+    script_name: 'SallyDaley_01_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: '',
+    segments_dir: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MultiCorpus5_SallyDaley/SallySegements',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '',
+    prompt_file: 'scripts/music51_01_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.5,
+    sweep_end: 0.9,
+    sweep_n: 8,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/WailStretchSMALL_pipeline.sh': {
+    script_name: 'WailStretchSMALL_pipeline_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output/wailStretch300BPMtest',
+    include_segment: false,
+    audio_file: '',
+    segments_dir: 'SomaxCorpusWork/Corpora/MultiCorpus4_wail/Segments_wail_augmented_5xStretched',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '3',
+    prompt_file: 'scripts/wailStretch_prompts_2.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.6,
+    sweep_end: 0.9,
+    sweep_n: 3,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'output_prompt_ts'
+  },
+  'scripts/alto_recorder_pipeline.sh': {
+    script_name: 'alto_recorder_pipeline_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: 'SomaxCorpusWork/Corpora/MultiCorpus2_alto-rec/alto_recorder_UNT.wav',
+    segments_dir: 'SomaxCorpusWork/Corpora/MultiCorpus2_alto-rec/alto_recorder_UNTSegments',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '5',
+    prompt_file: 'scripts/alto_recorder_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.6,
+    sweep_end: 0.9,
+    sweep_n: 2,
+    gen_steps: 2,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/RajnaVocalInstrument_01.sh': {
+    script_name: 'RajnaVocalInstrument_01_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: '',
+    segments_dir: 'Audio/segments/rajna_vocal_instrument/_pool',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '',
+    prompt_file: 'scripts/rajna_vocal_instrument_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.5,
+    sweep_end: 0.9,
+    sweep_n: 12,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/Mixtapes_01.sh': {
+    script_name: 'Mixtapes_01_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: '',
+    segments_dir: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MutilCorpus6_KAACMixtapes/Gee/gee_segments',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '',
+    prompt_file: 'scripts/music51_01_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.5,
+    sweep_end: 0.9,
+    sweep_n: 8,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/Mixtapes_03.sh': {
+    script_name: 'Mixtapes_03_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: true,
+    audio_file: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MultiCorpus8_Frost/FkMyComputer/fkMyComputer_frost-children-remix.wav',
+    segments_dir: '/Users/brandonwoosnyder/Documents/04_Repos/CREATIVE WORK REPOS/StableAudioWorkspace/SomaxCorpusWork/Corpora/MultiCorpus8_Frost/FkMyComputer/segments',
+    segment_max_seconds: 11,
+    skip_segment_default: false,
+    max_segments: '',
+    prompt_file: 'scripts/mixtapes_03_prompts-12ct.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.5,
+    sweep_end: 0.9,
+    sweep_n: 4,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/WailStretchSMALL_pipeline_curated.sh': {
+    script_name: 'WailStretchSMALL_pipeline_curated_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output/wailStretch300BPMtest',
+    include_segment: false,
+    audio_file: '',
+    segments_dir: 'SomaxCorpusWork/Corpora/MultiCorpus4_wail/Segments_wail_augmented_5xStretched',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '3',
+    prompt_file: 'scripts/stable_audio_prompts_curated.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.6,
+    sweep_end: 0.9,
+    sweep_n: 3,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'output_prompt_ts'
+  },
+  'scripts/alto_recorder_pipeline_15step.sh': {
+    script_name: 'alto_recorder_pipeline_15step_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: 'SomaxCorpusWork/Corpora/MultiCorpus2_alto-rec/alto_recorder_UNT.wav',
+    segments_dir: 'SomaxCorpusWork/Corpora/MultiCorpus2_alto-rec/alto_recorder_UNTSegments',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '5',
+    prompt_file: 'scripts/alto_recorder_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.6,
+    sweep_end: 0.9,
+    sweep_n: 2,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/gecVoxFullSMALL_pipeline_15step.sh': {
+    script_name: 'gecVoxFullSMALL_pipeline_15step_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: '',
+    segments_dir: 'SomaxCorpusWork/Corpora/MutliCorpus3_gecVox/gecVoxFull_no_silenceSegmentsSmall',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '',
+    prompt_file: 'scripts/gecVoxFull_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.6,
+    sweep_end: 0.9,
+    sweep_n: 10,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/gecVoxFull_pipeline_15step.sh': {
+    script_name: 'gecVoxFull_pipeline_15step_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: 'SomaxCorpusWork/Corpora/MutliCorpus3_gecVox/gecVoxFull_no_silence.wav',
+    segments_dir: 'SomaxCorpusWork/Corpora/MutliCorpus3_gecVox/gecVoxFull_no_silenceSegments',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '40',
+    prompt_file: 'scripts/gecVoxFull_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.3,
+    sweep_end: 0.9,
+    sweep_n: 10,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  },
+  'scripts/NOTEPAD.sh': {
+    script_name: 'NOTEPAD_custom.sh',
+    include_clear_output: false,
+    output_dir: 'Audio/output',
+    include_segment: false,
+    audio_file: 'SomaxCorpusWork/Corpora/MultiCorpus2_alto-rec/alto_recorder_UNT.wav',
+    segments_dir: 'SomaxCorpusWork/Corpora/MultiCorpus2_alto-rec/alto_recorder_UNTSegments',
+    segment_max_seconds: 11,
+    skip_segment_default: true,
+    max_segments: '5',
+    prompt_file: 'scripts/alto_recorder_prompts.json',
+    sweep_param: 'init_noise_level',
+    sweep_start: 0.6,
+    sweep_end: 0.9,
+    sweep_n: 2,
+    gen_steps: 15,
+    cfg_scale: 1,
+    sampler_type: 'pingpong',
+    match_source_length: true,
+    model: 'stable-audio-open-small',
+    include_concat: true,
+    include_collect: false,
+    outdir_pattern: 'audio_output_prompt_ts'
+  }
+};
+
+function applyShBasePreset(baseScript) {
+  const preset = SH_BASE_PRESETS[baseScript];
+  if (!preset) return false;
+  // merge preset over defaults but keep selected base_script
+  state = Object.assign(getDefaults(activeScript()), preset, { base_script: baseScript });
+  return true;
+}
+
+function renderMain() {
+  const s = activeScript();
+  els.title.textContent = s.name;
+  els.subtitle.textContent = s.description;
+  const modeTag = s.mode === 'python' ? '<span class="pill">python CLI</span>' : (s.mode === 'shbuilder' ? '<span class="pill">.sh builder</span>' : '<span class="pill">bash / template</span>');
+  els.tagRow.innerHTML = `<span class="pill">${escapeHtml(s.path)}</span>` + modeTag;
+  els.modePill.textContent = s.mode === 'python' ? 'Command builder' : (s.mode === 'shbuilder' ? 'sh builder' : 'Command template');
+  els.modePill.classList.remove('hidden');
+
+  // sh builder UI adjustments
+  const isSh = s.mode === 'shbuilder';
+  els.commandTitle.textContent = isSh ? 'Generated shell script' : 'Command';
+  els.copyCmd.textContent = isSh ? 'Copy script' : 'Copy command';
+  els.copyScript.style.display = isSh ? 'none' : '';
+  els.downloadSh.style.display = isSh ? '' : '';
+
+  // fields
+  els.fields.innerHTML = '';
+  const fields = s.fields || [];
+  els.noOptions.style.display = fields.length ? 'none' : 'block';
+  for (const f of fields) {
+    const wrap = document.createElement('div');
+    wrap.className = 'field' + (f.wide ? ' wide' : '');
+    const id = `f_${s.id}_${f.key}`;
+    const label = document.createElement('label');
+    label.setAttribute('for', id);
+    label.textContent = f.label + (f.required ? ' *' : '');
+    wrap.appendChild(label);
+
+    if (f.type === 'select') {
+      const sel = document.createElement('select');
+      sel.id = id;
+      for (const opt of f.options) {
+        const o = document.createElement('option');
+        if (opt && typeof opt === 'object') {
+          o.value = opt.value;
+          o.textContent = opt.label;
+        } else {
+          o.value = opt;
+          o.textContent = (opt === '' ? '(none)' : String(opt));
+        }
+        if (String(state[f.key]) === String(o.value)) o.selected = true;
+        sel.appendChild(o);
+      }
+      sel.onchange = () => {
+        state[f.key] = sel.value;
+        // sh builder: selecting a base script prefills the rest of the section
+        if (f.key === 'base_script' && s.mode === 'shbuilder') {
+          const applied = applyShBasePreset(sel.value);
+          if (sel.value && !applied) {
+            // No full preset mapping; keep selection and set a helpful default name.
+            const base = sel.value.split('/').pop().replace(/\.sh$/, '');
+            state.script_name = base + '_custom.sh';
+            renderMain();
+            setStatus('Base selected (no full preset map for this script). Adjust fields manually.', true);
+            return;
+          }
+          if (applied) {
+            renderMain();
+            setStatus('Loaded base preset from ' + sel.value + '. Tweak fields as needed.', false);
+            return;
+          }
+          // "(none)" selected: reset to defaults
+          state = getDefaults(activeScript());
+          renderMain();
+          setStatus('Reset to defaults.', false);
+          return;
+        }
+        updateCommand();
+      };
+      wrap.appendChild(sel);
+    } else if (f.type === 'checkbox') {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.id = id;
+      cb.checked = !!state[f.key];
+      cb.onchange = () => { state[f.key] = cb.checked; updateCommand(); };
+      const cl = document.createElement('label');
+      cl.className = 'check-label';
+      cl.setAttribute('for', id);
+      cl.textContent = 'Enabled';
+      row.appendChild(cb);
+      row.appendChild(cl);
+      wrap.appendChild(row);
+    } else if (f.type === 'textarea') {
+      const ta = document.createElement('textarea');
+      ta.id = id;
+      ta.value = state[f.key] ?? '';
+      ta.placeholder = f.placeholder || '';
+      ta.oninput = () => { state[f.key] = ta.value; updateCommand(); };
+      wrap.appendChild(ta);
+    } else {
+      const inp = document.createElement('input');
+      inp.type = f.type === 'number' ? 'number' : 'text';
+      inp.id = id;
+      inp.value = state[f.key] ?? '';
+      if (f.placeholder) inp.placeholder = f.placeholder;
+      if (f.min !== undefined) inp.min = f.min;
+      if (f.max !== undefined) inp.max = f.max;
+      if (f.step !== undefined) inp.step = f.step;
+      inp.oninput = () => {
+        state[f.key] = (f.type === 'number') ? (inp.value === '' ? '' : Number(inp.value)) : inp.value;
+        updateCommand();
+      };
+      wrap.appendChild(inp);
+    }
+
+    if (f.hint) {
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = f.hint;
+      wrap.appendChild(hint);
+    }
+    els.fields.appendChild(wrap);
+  }
+
+  // note
+  if (s.note) {
+    els.noteBox.style.display = 'block';
+    els.noteBox.textContent = s.note;
+  } else {
+    els.noteBox.style.display = 'none';
+    els.noteBox.textContent = '';
+  }
+
+  // source
+  if (s.mode === 'shbuilder' && state.base_script) {
+    const base = state.base_script;
+    const snippet = SOURCE_SNIPPETS[base];
+    els.source.textContent = (snippet ? (`# Base: ${base}\n# (prefill reference; generated script is shown above)\n\n` + snippet) : (`# Base: ${base}\n# (No embedded snippet for this base. See the file in the repo.)`));
+  } else {
+    els.source.textContent = SOURCE_SNIPPETS[s.path] || ('# ' + s.path + '\n(No embedded source snippet. See the file in the repo.)');
+  }
+  updateCommand();
+}
+
+function buildCommand(s) {
+  if (s.mode === 'template') {
+    return s.template(state);
+  }
+  if (s.mode === 'shbuilder') {
+    return buildShellScript(s);
+  }
+  // python/generic command builder
+  const parts = [s.command];
+  for (const f of (s.fields || [])) {
+    const val = state[f.key];
+    if (f.type === 'checkbox') {
+      if (val) parts.push(f.flag);
+      continue;
+    }
+    const isEmpty = val === '' || val === null || val === undefined;
+    if (isEmpty) {
+      if (f.required) { /* keep it visible by emitting placeholder */ }
+      else continue;
+    }
+    if (f.flag === '__positional__') {
+      parts.push(sh(val));
+    } else {
+      // Avoid emitting default-empty optional flags
+      if (isEmpty && f.allowEmpty) continue;
+      parts.push(f.flag + ' ' + sh(val));
+    }
+  }
+  return parts.join(' ');
+}
+
+function buildShellScript(s) {
+  if (s.builderKind === 'simple') return buildSimpleShellScript(state);
+  return buildPipelineShellScript(state);
+}
+
+function buildSimpleShellScript(v) {
+  const lines = [];
+  lines.push('#!/usr/bin/env bash');
+  lines.push('set -euo pipefail');
+  lines.push('');
+  lines.push('PROJ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"');
+  lines.push('cd "$PROJ_ROOT"');
+  lines.push('');
+  let cmd = '';
+  if (v.tool === 'sampleReplace_tta') {
+    cmd = `python python/sampleReplace.py --model ${sh(v.model)} --prompt ${sh(v.prompt)} -n ${Number(v.n || 1)} --steps ${Number(v.steps || 8)} --cfg-scale ${Number(v.cfg_scale || 1)} --sampler-type ${sh(v.sampler_type || 'pingpong')} --seed ${Number(v.seed ?? -1)}`;
+    if (String(v.duration).trim() !== '') cmd += ` --duration ${Number(v.duration)}`;
+  } else if (v.tool === 'sampleReplace_a2a') {
+    cmd = `python python/sampleReplace.py --model ${sh(v.model)} --indir ${sh(v.init_audio)} --prompt ${sh(v.prompt)} --noise-level ${Number(v.noise_level || 0.3)} --steps ${Number(v.steps || 8)} --cfg-scale ${Number(v.cfg_scale || 1)} --sampler-type ${sh(v.sampler_type || 'pingpong')} --seed ${Number(v.seed ?? -1)}`;
+    if (String(v.duration).trim() !== '') cmd += ` --duration ${Number(v.duration)}`;
+  } else { // interpolateGen
+    cmd = `python python/interpolateGen.py --model ${sh(v.model)} --init-audio ${sh(v.init_audio)} --prompt ${sh(v.prompt)} --param ${sh(v.sweep_param)} --start ${Number(v.sweep_start)} --end ${Number(v.sweep_end)} -n ${Number(v.n || 5)} --steps ${Number(v.steps || 8)} --cfg_scale ${Number(v.cfg_scale || 1)} --sampler_type ${sh(v.sampler_type || 'pingpong')} --seed ${Number(v.seed ?? -1)} --init_noise_level ${Number(v.noise_level || 0.3)}`;
+    if (String(v.duration).trim() !== '') cmd += ` --duration ${Number(v.duration)}`;
+    if (v.match_source_length) cmd += ' --match-source-length';
+  }
+  lines.push(cmd);
+  lines.push('');
+  lines.push('echo ""');
+  lines.push('echo "==== Done ===="');
+  lines.push('');
+  return lines.join('\n');
+}
+
+function buildPipelineShellScript(v) {
+  const L = [];
+  const emit = (s='') => L.push(s);
+  emit('#!/usr/bin/env bash');
+  emit('#');
+  emit('# Generated pipeline script (Stable Audio Workspace command builder)');
+  emit('# Pattern: segment (optional) -> per-prompt init_noise_level/param sweep -> concat/organize');
+  emit('#');
+  emit('set -euo pipefail');
+  emit('');
+  emit('PROJ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"');
+  emit('cd "$PROJ_ROOT"');
+  emit('');
+  emit('# --- Paths / config ---');
+  emit(`SKIP_SEGMENT_STEP="\${SKIP_SEGMENT_STEP:-${v.skip_segment_default ? '1' : '0'}}"`);
+  if (v.include_clear_output) emit('SKIP_CLEAR_OUTPUT_DIR="${SKIP_CLEAR_OUTPUT_DIR:-0}"');
+  emit(`AUDIO_FILE=${sh(v.audio_file || '')}`);
+  emit(`SEGMENTS_DIR=${sh(v.segments_dir || '')}`);
+  if (v.include_clear_output) emit(`OUTPUT_DIR=${sh(v.output_dir || 'Audio/output')}`);
+  else emit(`OUTPUT_DIR=${sh(v.output_dir || 'Audio/output/my_run')}`);
+  emit(`PROMPT_FILE=${sh(v.prompt_file || 'scripts/music51_01_prompts.json')}`);
+  emit(`MAX_SEGMENTS=${sh(v.max_segments || '')}  # empty = all segments`);
+  emit(`SEGMENT_MAX_SECONDS=${sh(String(v.segment_max_seconds ?? 11))}`);
+  emit(`SWEEP_N=${Number(v.sweep_n || 6)}  # must match --noise-levels in concat step`);
+  emit('TIMESTAMP="$(date +%Y%m%d_%H%M%S)"');
+  emit('');
+
+  if (v.include_clear_output) {
+    emit('# ============================================================');
+    emit('# STEP 0 — Clear OUTPUT_DIR (start fresh)');
+    emit('# ============================================================');
+    emit('if [[ "$SKIP_CLEAR_OUTPUT_DIR" == "1" ]]; then');
+    emit('    echo "==== STEP 0: skipped (SKIP_CLEAR_OUTPUT_DIR=1) ===="');
+    emit('    echo "  leaving OUTPUT_DIR as-is: $OUTPUT_DIR"');
+    emit('    echo ""');
+    emit('elif [[ -z "${OUTPUT_DIR:-}" || "$OUTPUT_DIR" == "/" ]]; then');
+    emit('    echo "OUTPUT_DIR is empty or \'/\' — refusing to clear." >&2');
+    emit('    exit 1');
+    emit('else');
+    emit('    echo "==== STEP 0: Clearing OUTPUT_DIR ===="');
+    emit('    echo "  $OUTPUT_DIR"');
+    emit('    echo ""');
+    emit('    mkdir -p "$OUTPUT_DIR"');
+    emit('    find "$OUTPUT_DIR" -mindepth 1 -delete');
+    emit('    echo "  done."');
+    emit('    echo ""');
+    emit('fi');
+    emit('');
+  }
+
+  if (v.include_segment) {
+    emit('# ============================================================');
+    emit('# STEP 1 — Segment audio into clips (runs once)');
+    emit('# ============================================================');
+    emit('if [[ "$SKIP_SEGMENT_STEP" == "1" ]]; then');
+    emit('    echo "==== STEP 1: skipped (SKIP_SEGMENT_STEP=1) ===="');
+    emit('    echo "  using existing segments in: $SEGMENTS_DIR"');
+    emit('    echo ""');
+    emit('elif [[ -z "${AUDIO_FILE:-}" ]]; then');
+    emit('    echo "AUDIO_FILE is unset. Set it, or skip segmentation: SKIP_SEGMENT_STEP=1" >&2');
+    emit('    exit 1');
+    emit('else');
+    emit('    echo "==== STEP 1: segment_audio.py ===="');
+    emit('    echo "  audio:        $AUDIO_FILE"');
+    emit('    echo "  max_seconds:  $SEGMENT_MAX_SECONDS"');
+    emit('    echo "  output:       $SEGMENTS_DIR"');
+    emit('    echo ""');
+    emit('    python3 python/segment_audio.py \\');
+    emit('        "$AUDIO_FILE" \\');
+    emit('        --max-seconds "$SEGMENT_MAX_SECONDS" \\');
+    emit('        --output-dir "$SEGMENTS_DIR"');
+    emit('fi');
+    emit('');
+    emit('# --- Subset selection (optional) ---');
+    emit('if [[ -n "$MAX_SEGMENTS" ]]; then');
+    emit('    SWEEP_INPUT="$(mktemp -d)"');
+    emit('    trap \'rm -rf "$SWEEP_INPUT"\' EXIT');
+    emit('    count=0');
+    emit('    for f in "$SEGMENTS_DIR"/*.wav; do');
+    emit('        if (( count >= MAX_SEGMENTS )); then break; fi');
+    emit('        ln -s "$(realpath "$f")" "$SWEEP_INPUT/"');
+    emit('        count=$((count + 1))');
+    emit('    done');
+    emit('    TOTAL=$(ls "$SEGMENTS_DIR"/*.wav 2>/dev/null | wc -l | tr -d \' \')');
+    emit('    echo ""');
+    emit('    echo "Using first $MAX_SEGMENTS of $TOTAL segments"');
+    emit('else');
+    emit('    SWEEP_INPUT="$SEGMENTS_DIR"');
+    emit('fi');
+    emit('');
+  } else {
+    emit('# --- No segment step: sweep reads directly from SEGMENTS_DIR ---');
+    emit('SWEEP_INPUT="$SEGMENTS_DIR"');
+    emit('if [[ -n "$MAX_SEGMENTS" ]]; then');
+    emit('    SWEEP_INPUT="$(mktemp -d)"');
+    emit('    trap \'rm -rf "$SWEEP_INPUT"\' EXIT');
+    emit('    count=0');
+    emit('    for f in "$SEGMENTS_DIR"/*.wav; do');
+    emit('        if (( count >= MAX_SEGMENTS )); then break; fi');
+    emit('        ln -s "$(realpath "$f")" "$SWEEP_INPUT/"');
+    emit('        count=$((count + 1))');
+    emit('    done');
+    emit('fi');
+    emit('');
+  }
+
+  emit('# ============================================================');
+  emit('# STEP 2-3 — Loop over prompts');
+  emit('# ============================================================');
+  emit('PROMPTS=()');
+  emit('while IFS= read -r line; do');
+  emit('    PROMPTS+=("$line")');
+  emit('done < <(python3 -c "import json, sys; [print(p) for p in json.load(open(sys.argv[1]))]" "$PROMPT_FILE")');
+  emit('NUM_PROMPTS=${#PROMPTS[@]}');
+  emit('echo ""');
+  emit('echo "==== Prompt file: $PROMPT_FILE ($NUM_PROMPTS prompts) ===="');
+  emit('');
+  if (!v.include_clear_output) emit('mkdir -p "$OUTPUT_DIR"');
+  emit('');
+  emit('for ((i=0; i<NUM_PROMPTS; i++)); do');
+  emit('    PROMPT="${PROMPTS[$i]}"');
+  emit('    PROMPT_IDX=$(printf "%02d" $((i + 1)))');
+  if (v.outdir_pattern === 'audio_output_prompt_ts') {
+    emit(`    OUTDIR="Audio/output/prompt\${PROMPT_IDX}_sweep_${v.sweep_param || 'init_noise_level'}_\${TIMESTAMP}"`);
+  } else {
+    emit(`    OUTDIR="\${OUTPUT_DIR}/prompt\${PROMPT_IDX}_sweep_${v.sweep_param || 'init_noise_level'}_\${TIMESTAMP}"`);
+  }
+  emit('');
+  emit('    echo ""');
+  emit('    echo "============================================================"');
+  emit('    echo "  Prompt $PROMPT_IDX/$NUM_PROMPTS: \\"$PROMPT\\""');
+  emit('    echo "  Output: $OUTDIR"');
+  emit('    echo "============================================================"');
+  emit('');
+  emit('    # --- STEP 2: Parameter sweep ---');
+  emit(`    echo ""`);
+  emit(`    echo "---- Step 2: interpolateGen.py — ${v.sweep_param || 'init_noise_level'} sweep ----"`);
+  emit('');
+  emit('    python3 python/interpolateGen.py \\');
+  emit('        --init-audio "$SWEEP_INPUT" \\');
+  emit('        --prompt "$PROMPT" \\');
+  emit('        --outdir "$OUTDIR" \\');
+  emit(`        --param ${sh(v.sweep_param || 'init_noise_level')} \\`);
+  emit(`        --start ${Number(v.sweep_start)} \\`);
+  emit(`        --end ${Number(v.sweep_end)} \\`);
+  emit('        -n "$SWEEP_N" \\');
+  emit(`        --steps ${Number(v.gen_steps || 8)} \\`);
+  emit(`        --cfg_scale ${Number(v.cfg_scale || 1)} \\`);
+  emit(`        --sampler_type ${sh(v.sampler_type || 'pingpong')}` + (v.match_source_length ? ' \\' : (v.model ? ' \\' : '')));
+  if (v.match_source_length) emit(`        --match-source-length` + (v.model ? ' \\' : ''));
+  if (v.model) emit(`        --model ${sh(v.model)}`);
+  emit('');
+
+  if (v.include_concat) {
+    emit('    # --- STEP 3: Organize by noise level and concatenate ---');
+    emit('    echo ""');
+    emit('    echo "---- Step 3: Noise-level organize + concatenate ----"');
+    emit('');
+    emit('    python3 SomaxCorpusWork/pythonScripts/workflow_noise_level_concat.py \\');
+    emit('        "$OUTDIR" \\');
+    emit('        --noise-levels "$SWEEP_N"');
+    emit('');
+  }
+
+  if (v.include_collect) {
+    emit('    # --- STEP 4: Move concatenated files to OUTPUT_DIR ---');
+    emit('    echo ""');
+    emit('    echo "---- Step 4: Collect concatenated outputs ----"');
+    emit('    python3 python/bringConcatenationsToParent.py \\');
+    emit('        "$OUTDIR" \\');
+    emit('        --dest "$OUTPUT_DIR"');
+    emit('');
+  }
+
+  emit('done');
+  emit('');
+  emit('echo ""');
+  emit('echo "==== Done ===="');
+  emit('');
+  return L.join('\n');
+}
+
+function missingRequired(s) {
+  const missing = [];
+  for (const f of (s.fields || [])) {
+    if (!f.required) continue;
+    const v = state[f.key];
+    if (v === '' || v === null || v === undefined) missing.push(f.label);
+  }
+  return missing;
+}
+
+function updateCommand() {
+  const s = activeScript();
+  const cmd = buildCommand(s);
+  els.command.textContent = cmd;
+  const missing = missingRequired(s);
+  if (missing.length) {
+    setStatus('Missing: ' + missing.join(', '), true);
+  } else {
+    setStatus('', false);
+  }
+}
+
+function setStatus(msg, err) {
+  els.status.textContent = msg;
+  els.status.className = 'status' + (err ? ' err' : '');
+}
+
+async function copyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus(label + ' copied.', false);
+  } catch (e) {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      setStatus(label + ' copied.', false);
+    } catch (_) {
+      setStatus('Copy failed — select and copy manually.', true);
+    }
+    document.body.removeChild(ta);
+  }
+  setTimeout(() => { if (els.status.textContent === label + ' copied.') setStatus('', false); }, 1800);
+}
+
+els.copyCmd.onclick = () => {
+  const s = activeScript();
+  copyText(els.command.textContent, s.mode === 'shbuilder' ? 'Script' : 'Command');
+};
+els.copyScript.onclick = () => {
+  const s = activeScript();
+  const script = `#!/usr/bin/env bash
+set -euo pipefail
+
+# Generated from Stable Audio Workspace command builder (${s.path})
+${els.command.textContent}
+`;
+  copyText(script, 'Bash script');
+};
+els.downloadSh.onclick = () => {
+  const s = activeScript();
+  const name = (state.script_name && String(state.script_name).trim()) ? String(state.script_name).trim() : 'pipeline.sh';
+  const safeName = name.endsWith('.sh') ? name : (name + '.sh');
+  const blob = new Blob([els.command.textContent], { type: 'text/x-sh;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  setStatus('Downloaded ' + safeName + '.', false);
+  setTimeout(() => { if (els.status.textContent === 'Downloaded ' + safeName + '.') setStatus('', false); }, 1800);
+};
+els.copySource.onclick = () => copyText(els.source.textContent, 'Source');
+els.resetBtn.onclick = () => { state = getDefaults(activeScript()); renderMain(); setStatus('Reset to defaults.', false); setTimeout(()=>{ if(els.status.textContent==='Reset to defaults.') setStatus('',false); }, 1500); };
+els.filter.oninput = renderList();
+
+// init
+renderList();
+renderMain();
+</script>
+</body>
+</html>

@@ -85,7 +85,10 @@ Generates multiple outputs while linearly sweeping a single parameter (e.g. `cfg
 python python/interpolateGen.py --prompt "warm analog pad" --param cfg_scale --start 0 --end 15 -n 5
 
 # Audio-to-audio: sweep noise level on an input file
-python python/interpolateGen.py --init-audio my_loop.wav --prompt "dreamy pads" --param init_noise_level --start 0.1 --end 0.9 -n 5
+python python/interpolateGen.py --init-audio Audio/keys.wav --prompt "dry jazz drum kit" --param init_noise_level --start 0.35 --end 0.85 -n 10
+python python/interpolateGen.py --init-audio audio/noise-sweep.wav --prompt "dreamy pads" --param init_noise_level --start 0.1 --end 0.9 -n 10    
+python python/interpolateGen.py --init-audio Audio/Amen_1.wav --prompt "distressed male vocal opera singer" --param init_noise_level --start 0.1 --end 0.9 -n 10     
+python python/interpolateGen.py --init-audio Audio/Amen_1.wav --prompt "distressed male vocal opera singer" --param init_noise_level --start 0.35 --end 0.9 -n 10      
 
 # Batch audio-to-audio: sweep across every file in a folder
 python python/interpolateGen.py --init-audio my_samples/ --prompt "dreamy pads" --param init_noise_level --start 0.1 --end 0.9 -n 5
